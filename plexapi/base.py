@@ -962,20 +962,32 @@ class Playable:
             * Episode: ``<show title> - s00e00 - <episode title>``
             * Track: ``<artist title> - <album title> - 00 - <track title>``
             * Photo: ``<photoalbum title> - <photo/clip title>`` or ``<photo/clip title>``
+
+            When the item has more than one version, a number is added to each filename,
+            for example ``<title> (<year>) - 1``. When a version has more than one part,
+            the part number is added to each of its parts, for example ``<title> (<year>) - pt1``.
         """
         filepaths = []
+        # Hold the media so part._parent() stays valid if the item reloads below
+        versions = self.media
         parts = [i for i in self.iterParts() if i]
 
         for part in parts:
+            media = part._parent()
             if not keep_original_name:
-                filename = utils.cleanFilename(f'{self._prettyfilename()}.{part.container}')
+                name = self._prettyfilename()
+                if len(versions) > 1:
+                    name = f'{name} - {versions.index(media) + 1}'
+                if len(media.parts) > 1:
+                    name = f'{name} - pt{media.parts.index(part) + 1}'
+                filename = utils.cleanFilename(f'{name}.{part.container}')
             else:
                 filename = part.file
 
             if kwargs:
                 # So this seems to be a a lot slower but allows transcode.
-                kwargs['mediaIndex'] = self.media.index(part._parent())
-                kwargs['partIndex'] = part._parent().parts.index(part)
+                kwargs['mediaIndex'] = versions.index(media)
+                kwargs['partIndex'] = media.parts.index(part)
                 download_url = self.getStreamURL(**kwargs)
             else:
                 download_url = self._server.url(f'{part.key}?download=1')
