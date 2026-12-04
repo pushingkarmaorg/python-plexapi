@@ -1,5 +1,5 @@
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, urlparse
 from xml.etree import ElementTree
 
 from plexapi import log, settings, utils
@@ -1247,27 +1247,37 @@ class Agent(PlexObject):
         """ Load attribute values from Plex XML response. """
         self.hasAttribution = data.attrib.get('hasAttribution')
         self.hasPrefs = data.attrib.get('hasPrefs')
+        self.id = utils.cast(int, data.attrib.get('id'))
         self.identifier = data.attrib.get('identifier')
         self.name = data.attrib.get('name')
         self.primary = data.attrib.get('primary')
         self.shortIdentifier = self.identifier.rsplit('.', 1)[1]
 
     @cached_data_property
+    def _isLegacy(self):
+        return self.id < 0
+
+    @cached_data_property
     def languageCodes(self):
-        if 'mediaType' in self._initpath:
-            return self.listAttrs(self._data, 'code', etag='Language')
-        return []
+        return self.listAttrs(self._data, 'code', etag='Language')
 
     @cached_data_property
     def mediaTypes(self):
-        if 'mediaType' not in self._initpath:
+        if self._isLegacy and 'mediaType' not in self._initpath:
             return self.findItems(self._data, cls=AgentMediaType)
         return []
 
     def settings(self):
-        key = f'/:/plugins/{self.identifier}/prefs'
-        data = self._server.query(key)
-        return self.findItems(data, cls=settings.Setting)
+        if self._isLegacy:
+            key = f'/:/plugins/{self.identifier}/prefs'
+            data = self._server.query(key)
+            return self.findItems(data, cls=settings.Setting)
+        elif 'mediaType' in self._initpath:
+            mediaType = parse_qs(urlparse(self._initpath).query)['mediaType'][0]
+            key = f'/library/sections/prefs?agent={self.identifier}&type={mediaType}'
+            data = self._server.query(key)
+            return self.findItems(data, cls=settings.Setting)
+        return []
 
 
 class AgentMediaType(Agent):
