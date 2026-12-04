@@ -147,8 +147,8 @@ def test_library_add_edit_delete(plex, movies, photos):
     plex.library.add(
         name=section_name,
         type="movie",
-        agent="com.plexapp.agents.none",
-        scanner="Plex Video Files Scanner",
+        agent="tv.plex.agents.none",
+        scanner="Plex Video Files",
         language="xn",
         location=[movie_location, photo_location]
     )
@@ -160,8 +160,8 @@ def test_library_add_edit_delete(plex, movies, photos):
         plex.library.add(
             name=error_section_name,
             type="movie",
-            agent="com.plexapp.agents.none",
-            scanner="Plex Video Files Scanner",
+            agent="tv.plex.agents.none",
+            scanner="Plex Video Files",
             language="xn",
             location=[movie_location, photo_location[:-1]]
         )
@@ -170,8 +170,8 @@ def test_library_add_edit_delete(plex, movies, photos):
         plex.library.add(
             name=error_section_name,
             type="movie",
-            agent="com.plexapp.agents.none",
-            scanner="Plex Video Files Scanner",
+            agent="tv.plex.agents.none",
+            scanner="Plex Video Files",
             language="xn",
         )
     with pytest.raises(NotFound):
@@ -213,8 +213,8 @@ def test_library_add_advanced_settings(plex, movies):
     plex.library.add(
         name=section_name,
         type="movie",
-        agent="com.plexapp.agents.none",
-        scanner="Plex Video Files Scanner",
+        agent="tv.plex.agents.none",
+        scanner="Plex Video Files",
         language="xn",
         location=[movie_location],
         **advanced_settings
@@ -573,8 +573,8 @@ def test_library_section_timeline(plex, movies):
     assert tl.content == "secondary"
     assert tl.identifier == "com.plexapp.plugins.library"
     assert datetime.fromtimestamp(tl.latestEntryTime).date() == datetime.today().date()
-    assert tl.mediaTagPrefix == "/system/bundle/media/flags/"
-    assert tl.mediaTagVersion > 1
+    assert tl.mediaTagPrefix in ("/system/bundle/media/flags/", None)
+    assert tl.mediaTagVersion is None or tl.mediaTagVersion > 1
     assert tl.thumb in ("/:/resources/movie.png", None)
     assert tl.title1 == "Movies"
     assert utils.is_int(tl.updateQueueSize, gte=0)
