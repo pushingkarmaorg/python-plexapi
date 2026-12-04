@@ -611,9 +611,9 @@ if __name__ == "__main__":  # noqa: C901
                 name="Photos",
                 type="photo",
                 location="/data/Photos" if opts.no_docker is False else photos_path,
-                agent="com.plexapp.agents.none",
+                agent="tv.plex.agents.none",
                 scanner="Plex Photo Scanner",
-                language="en",
+                language="en-US",
                 expected_media_count=has_photos,
             )
         )
