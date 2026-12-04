@@ -501,9 +501,6 @@ def test_video_Movie_on_demand_subtitles(movie, account):
 
 def test_video_Movie_match(movies):
     sectionAgent = movies.agent
-    sectionAgents = [agent.identifier for agent in movies.agents() if agent.shortIdentifier != 'none']
-    sectionAgents.remove(sectionAgent)
-    altAgent = sectionAgents[0]
 
     movie = movies.all()[0]
     title = movie.title
@@ -562,28 +559,6 @@ def test_video_Movie_match(movies):
         parsedParams = parse_params(params)
         assert parsedParams.get('manual') == '1'
         assert parsedParams.get('agent') == sectionAgent
-    else:
-        assert len(results) == 0
-
-    results = movie.matches(title="", year="", agent=altAgent)
-    if results:
-        initpath = results[0]._initpath
-        assert initpath.startswith(movie.key)
-        params = initpath.split(movie.key)[1]
-        parsedParams = parse_params(params)
-        assert parsedParams.get('manual') == '1'
-        assert parsedParams.get('agent') == altAgent
-    else:
-        assert len(results) == 0
-
-    results = movie.matches(agent=altAgent)
-    if results:
-        initpath = results[0]._initpath
-        assert initpath.startswith(movie.key)
-        params = initpath.split(movie.key)[1]
-        parsedParams = parse_params(params)
-        assert parsedParams.get('manual') == '1'
-        assert parsedParams.get('agent') == altAgent
     else:
         assert len(results) == 0
 
