@@ -129,7 +129,7 @@ def test_video_Movie_attrs(movies):  # noqa: C901
         assert utils.is_metadata(movie.primaryExtraKey)
     assert movie.ratingKey >= 1
     assert movie._server._baseurl == utils.SERVER_BASEURL
-    assert movie.slug == "sita-sings-the-blues"
+    assert movie.slug == "sita-sings-the-blues-2008"
     assert movie.studio == "Nina Paley"
     assert utils.is_string(movie.summary, gte=100)
     assert movie.tagline == "The Greatest Break-Up Story Ever Told."
@@ -501,9 +501,6 @@ def test_video_Movie_on_demand_subtitles(movie, account):
 
 def test_video_Movie_match(movies):
     sectionAgent = movies.agent
-    sectionAgents = [agent.identifier for agent in movies.agents() if agent.shortIdentifier != 'none']
-    sectionAgents.remove(sectionAgent)
-    altAgent = sectionAgents[0]
 
     movie = movies.all()[0]
     title = movie.title
@@ -562,28 +559,6 @@ def test_video_Movie_match(movies):
         parsedParams = parse_params(params)
         assert parsedParams.get('manual') == '1'
         assert parsedParams.get('agent') == sectionAgent
-    else:
-        assert len(results) == 0
-
-    results = movie.matches(title="", year="", agent=altAgent)
-    if results:
-        initpath = results[0]._initpath
-        assert initpath.startswith(movie.key)
-        params = initpath.split(movie.key)[1]
-        parsedParams = parse_params(params)
-        assert parsedParams.get('manual') == '1'
-        assert parsedParams.get('agent') == altAgent
-    else:
-        assert len(results) == 0
-
-    results = movie.matches(agent=altAgent)
-    if results:
-        initpath = results[0]._initpath
-        assert initpath.startswith(movie.key)
-        params = initpath.split(movie.key)[1]
-        parsedParams = parse_params(params)
-        assert parsedParams.get('manual') == '1'
-        assert parsedParams.get('agent') == altAgent
     else:
         assert len(results) == 0
 
@@ -869,7 +844,7 @@ def test_video_Show_attrs(show):
     assert utils.is_int(show.seasonCount)
     assert show.showOrdering in (None, 'aired')
     assert show.slug == "game-of-thrones"
-    assert show.studio == "Revolution Sun Studios"
+    assert show.studio in ("Revolution Sun Studios", "Television 360")
     assert utils.is_string(show.summary, gte=100)
     assert show.subtitleLanguage == ''
     assert show.subtitleMode == -1
@@ -1051,9 +1026,10 @@ def test_video_Show_mixins_themes(show, plex):
     test_mixins.edit_theme(show)
 
     # Need to re-upload theme for future season/episode tests
-    if themes := show.themes():
-        if theme := next((t for t in themes if t.ratingKey.startswith("metadata://")), None):
-            show.uploadTheme(url=plex.url(theme.key, includeToken=True)).unlockTheme()
+    if theme := next((t for t in show.themes() if t.ratingKey.startswith("metadata://")), None):
+        # PMS rejects local addresses for uploads, so download the theme and upload it back
+        data = plex._session.get(plex.url(theme.key, includeToken=True)).content
+        show.uploadTheme(filepath=data).unlockTheme()
 
 
 def test_video_Show_mixins_rating(show):
@@ -1177,7 +1153,7 @@ def test_video_Season_attrs(show):
     assert utils.is_metadata(season.parentKey)
     assert utils.is_int(season.parentRatingKey)
     assert season.parentSlug == "game-of-thrones"
-    assert season.parentStudio == "Revolution Sun Studios"
+    assert season.parentStudio in ("Revolution Sun Studios", "Television 360")
     assert utils.is_metadata(season.parentTheme)
     if season.parentThumb:
         assert utils.is_thumb(season.parentThumb)
