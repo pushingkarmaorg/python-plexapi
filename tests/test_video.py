@@ -441,6 +441,13 @@ def test_video_Movie_download(monkeydownload, tmpdir, movie):
 
 
 def _download_filenames(mocker, tmpdir, *versions):
+    movie, saved = _mocked_movie(mocker, tmpdir, *versions)
+    movie.download(savepath=str(tmpdir))
+    return saved
+
+
+def _mocked_movie(mocker, tmpdir, *versions):
+    """ Build a movie with the given part files per version, mocking utils.download. """
     medias = ""
     for media_id, files in enumerate(versions, start=10):
         parts = "".join(
@@ -461,8 +468,7 @@ def _download_filenames(mocker, tmpdir, *versions):
         "plexapi.utils.download",
         side_effect=lambda url, token, filename=None, **kwargs: saved.append(filename) or filename,
     )
-    movie.download(savepath=str(tmpdir))
-    return saved
+    return movie, saved
 
 
 def test_video_Movie_download_single_part_filename(mocker, tmpdir):
@@ -484,6 +490,55 @@ def test_video_Movie_download_versions_with_split_parts_filenames(mocker, tmpdir
         mocker, tmpdir, ["/m/Heat.1080p.cd1.mp4", "/m/Heat.1080p.cd2.mp4"], ["/m/Heat.720p.mp4"]
     )
     assert saved == ["Heat (1995) - 1 - pt1.mp4", "Heat (1995) - 1 - pt2.mp4", "Heat (1995) - 2.mp4"]
+
+
+def _mocked_movie(mocker, tmpdir, *versions):
+    """ Build a movie with the given part files per version, mocking utils.download. """
+    medias = ""
+    for media_id, files in enumerate(versions, start=10):
+        parts = "".join(
+            f'<Part id="{media_id}{n}" key="/library/parts/{media_id}{n}/file.mp4" '
+            f'file="{file}" container="mp4"/>'
+            for n, file in enumerate(files)
+        )
+        medias += f'<Media id="{media_id}" container="mp4">{parts}</Media>'
+    xml = (
+        '<Video ratingKey="1" key="/library/metadata/1" type="movie" title="Heat" year="1995">'
+        f"{medias}</Video>"
+    )
+    server = mocker.MagicMock()
+    server.url = lambda path: f"http://plex.test{path}"
+    movie = Movie(server, ElementTree.fromstring(xml), "/library/metadata/1")
+    saved = []
+    mocker.patch(
+        "plexapi.utils.download",
+        side_effect=lambda url, token, filename=None, **kwargs: saved.append(filename) or filename,
+    )
+    return movie, saved
+
+
+def test_video_Movie_media_download_all_versions_filenames(mocker, tmpdir):
+    movie, saved = _mocked_movie(
+        mocker, tmpdir, ["/m/Heat.1080p.cd1.mp4", "/m/Heat.1080p.cd2.mp4"], ["/m/Heat.720p.mp4"]
+    )
+    filepaths = movie.media[0].download(savepath=str(tmpdir))
+    assert saved == ["Heat (1995) - 1 - pt1.mp4", "Heat (1995) - 1 - pt2.mp4"]
+    assert filepaths == saved
+
+
+def test_video_Movie_media_part_download_single_part(mocker, tmpdir):
+    # A single part has no -ptX suffix
+    movie, saved = _mocked_movie(mocker, tmpdir, ["/m/Heat.1080p.mp4"], ["/m/Heat.720p.mp4"])
+    filepath = movie.media[1].parts[0].download(savepath=str(tmpdir))
+    assert saved == ["Heat (1995) - 2.mp4"]
+    assert filepath == saved[0]
+
+
+def test_video_Movie_media_part_download_split_parts(mocker, tmpdir):
+    movie, saved = _mocked_movie(mocker, tmpdir, ["/m/Heat.cd1.mp4", "/m/Heat.cd2.mp4"])
+    filepath = movie.media[0].parts[1].download(savepath=str(tmpdir))
+    assert saved == ["Heat (1995) - pt2.mp4"]
+    assert filepath == saved[0]
 
 
 def test_video_Movie_download_transcode_after_reload(mocker, tmpdir):
