@@ -944,9 +944,42 @@ class Playable:
         """
         client.playMedia(self)
 
+    def _downloadFilename(self, medias, media, part):
+        """ Returns a friendly filename for a media version (or one of its parts).
+            See :func:`~plexapi.base.Playable.download`.
+        """
+        name = self._prettyfilename()
+        if len(medias) > 1:
+            name = f'{name} - {medias.index(media) + 1}'
+        if len(media.parts) > 1:
+            name = f'{name} - pt{media.parts.index(part) + 1}'
+        return utils.cleanFilename(f'{name}.{media.container}')
+
+    def _downloadPart(self, medias, media, part, savepath=None, keep_original_name=False, **kwargs):
+        """ Downloads a single media part. Returns the filepath saved to disk. """
+        if not keep_original_name:
+            filename = self._downloadFilename(medias, media, part)
+        else:
+            filename = part.file
+
+        if kwargs:
+            # So this seems to be a a lot slower but allows transcode.
+            kwargs['mediaIndex'] = medias.index(media)
+            kwargs['partIndex'] = media.parts.index(part)
+            download_url = self.getStreamURL(**kwargs)
+        else:
+            download_url = self._server.url(f'{part.key}?download=1')
+
+        return utils.download(
+            download_url,
+            self._server._token,
+            filename=filename,
+            savepath=savepath,
+            session=self._server._session
+        )
+
     def download(self, savepath=None, keep_original_name=False, **kwargs):
-        """ Downloads the media item to the specified location. Returns a list of
-            filepaths that have been saved to disk.
+        """ Downloads the media item to the specified location.
 
             Parameters:
                 savepath (str): Defaults to current working dir.
@@ -956,40 +989,28 @@ class Playable:
                     to download a transcoded stream, otherwise the media item will be downloaded
                     as-is and saved to disk.
 
+            Returns:
+                list: Filepaths that have been saved to disk.
+
             **Filenames**
 
             * Movie: ``<title> (<year>)``
             * Episode: ``<show title> - s00e00 - <episode title>``
             * Track: ``<artist title> - <album title> - 00 - <track title>``
             * Photo: ``<photoalbum title> - <photo/clip title>`` or ``<photo/clip title>``
+
+            When the item has more than one version, a number is added to each filename,
+            for example ``<title> (<year>) - 1``. When a version has more than one part,
+            the part number is added to each of its parts, for example ``<title> (<year>) - pt1``.
         """
         filepaths = []
-        parts = [i for i in self.iterParts() if i]
-
-        for part in parts:
-            if not keep_original_name:
-                filename = utils.cleanFilename(f'{self._prettyfilename()}.{part.container}')
-            else:
-                filename = part.file
-
-            if kwargs:
-                # So this seems to be a a lot slower but allows transcode.
-                kwargs['mediaIndex'] = self.media.index(part._parent())
-                kwargs['partIndex'] = part._parent().parts.index(part)
-                download_url = self.getStreamURL(**kwargs)
-            else:
-                download_url = self._server.url(f'{part.key}?download=1')
-
-            filepath = utils.download(
-                download_url,
-                self._server._token,
-                filename=filename,
-                savepath=savepath,
-                session=self._server._session
-            )
-
-            if filepath:
-                filepaths.append(filepath)
+        # Hold the media and parts so they stay valid if the item reloads below
+        medias = list(self.media)
+        for media in medias:
+            for part in media.parts:
+                filepath = self._downloadPart(medias, media, part, savepath, keep_original_name, **kwargs)
+                if filepath:
+                    filepaths.append(filepath)
 
         return filepaths
 

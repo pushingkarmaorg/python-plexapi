@@ -100,6 +100,30 @@ class Media(PlexObject):
             log.error("Failed to delete %s. This could be because you haven't allowed items to be deleted", part)
             raise
 
+    def download(self, savepath=None, keep_original_name=False, **kwargs):
+        """ Download all parts from this media version. See :func:`~plexapi.base.Playable.download` for details.
+
+            Parameters:
+                savepath (str): Defaults to current working dir.
+                keep_original_name (bool): True to keep the original filename otherwise
+                    a friendlier filename is generated.
+                **kwargs (dict): Additional options passed into :func:`~plexapi.audio.Track.getStreamURL`
+                    to download a transcoded stream.
+
+            Returns:
+                list: Filepaths that have been saved to disk.
+        """
+        # Hold the parent, this media, and its parts so they stay valid if the item reloads below
+        parent = self._parent()
+        medias = list(parent.media)
+        filepaths = []
+        for part in self.parts:
+            filepath = parent._downloadPart(medias, self, part, savepath, keep_original_name, **kwargs)
+            if filepath:
+                filepaths.append(filepath)
+
+        return filepaths
+
 
 @utils.registerPlexObject
 class MediaPart(PlexObject):
@@ -228,6 +252,25 @@ class MediaPart(PlexObject):
 
         self._server.query(key, method=self._server._session.put, params=params)
         return self
+
+    def download(self, savepath=None, keep_original_name=False, **kwargs):
+        """ Download this single media part (file). See :func:`~plexapi.base.Playable.download` for details.
+
+            Parameters:
+                savepath (str): Defaults to current working dir.
+                keep_original_name (bool): True to keep the original filename otherwise
+                    a friendlier filename is generated.
+                **kwargs (dict): Additional options passed into :func:`~plexapi.audio.Track.getStreamURL`
+                    to download a transcoded stream.
+
+            Returns:
+                str: The filepath saved to disk.
+        """
+        # Hold the parent, media, and part so they stay valid if the item reloads below
+        media = self._parent()
+        parent = media._parent()
+        medias = list(parent.media)
+        return parent._downloadPart(medias, media, self, savepath, keep_original_name, **kwargs)
 
 
 class MediaPartStream(PlexObject):
