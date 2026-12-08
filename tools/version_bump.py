@@ -31,9 +31,7 @@ def _bump_release(release, bump_type):
 def bump_version(version, bump_type):
     """Return a new version given a current version and action."""
     new_release = _bump_release(version.release, bump_type)
-    temp = Version("0")
-    temp._version = version._version._replace(release=new_release)
-    return Version(str(temp))
+    return Version.from_parts(release=new_release)
 
 
 def write_version(version):
