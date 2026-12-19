@@ -1,12 +1,22 @@
 import jwt
 
 import pytest
+from plexapi import CONFIG
 from plexapi.exceptions import BadRequest, NotFound, Unauthorized
 from plexapi.myplex import MyPlexAccount, MyPlexInvite, MyPlexPinLogin, MyPlexJWTLogin
 from plexapi.utils import generateUUID
 
 from . import conftest as utils
 from .payloads import MYPLEX_INVITE
+
+
+def test_myplex_only_advertises_configured_capabilities(mocked_account, requests_mock):
+    headers = requests_mock.last_request.headers
+    provides = CONFIG.get('header.provides')
+    if provides:
+        assert headers['X-Plex-Provides'] == provides
+    else:
+        assert 'X-Plex-Provides' not in headers
 
 
 def test_myplex_accounts(account, plex):

@@ -51,12 +51,11 @@ class PlexConfig(ConfigParser):
 
 
 def reset_base_headers():
-    """ Convenience function returns a dict of all base X-Plex-* headers for session requests. """
+    """ Return the base headers, advertising capabilities only when explicitly configured. """
     import plexapi
-    return {
+    headers = {
         'X-Plex-Platform': plexapi.X_PLEX_PLATFORM,
         'X-Plex-Platform-Version': plexapi.X_PLEX_PLATFORM_VERSION,
-        'X-Plex-Provides': plexapi.X_PLEX_PROVIDES,
         'X-Plex-Product': plexapi.X_PLEX_PRODUCT,
         'X-Plex-Version': plexapi.X_PLEX_VERSION,
         'X-Plex-Device': plexapi.X_PLEX_DEVICE,
@@ -66,3 +65,7 @@ def reset_base_headers():
         'X-Plex-Sync-Version': '2',
         'X-Plex-Features': 'external-media',
     }
+    # plex.tv can update the token owner's capabilities even on an account lookup.
+    if plexapi.X_PLEX_PROVIDES:
+        headers['X-Plex-Provides'] = plexapi.X_PLEX_PROVIDES
+    return headers
