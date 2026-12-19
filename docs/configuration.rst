@@ -162,8 +162,8 @@ Section [header] Options
     application name: Laika, Plex Media Server, Media Link (default: PlexAPI).
 
 **provides**
-    Header value used for X_PLEX_PROVIDES to all Plex server and Plex client requests This is generally one
-    or more of: controller, player, server (default: PlexAPI).
+    Comma-separated capabilities to advertise in ``X-Plex-Provides``, for example
+    ``controller,sync-target``. By default, PlexAPI omits this header.
 
 **version**
     Header value used for X_PLEX_VERSION to all Plex server and Plex client requests. This is the Plex
