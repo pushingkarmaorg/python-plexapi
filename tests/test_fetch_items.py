@@ -1,5 +1,6 @@
 from xml.etree.ElementTree import Element
 
+import pytest
 from plexapi.audio import Track
 from plexapi.base import MediaContainer
 
@@ -61,3 +62,19 @@ def test_build_query_key(plex):
     assert query_key.startswith(key_with_query)
     assert '&includeGuids=1' in query_key
     assert f'&{"&".join(query_params)}' in query_key
+
+
+@pytest.mark.parametrize('kwargs, expected', [
+    ({'title': 'Pilot', 'viewCount': 0}, False),
+    ({'viewCount': 0, 'title': 'Pilot'}, False),
+    ({'viewCount': 0, 'title': 'Finale'}, True),
+    ({'index__gte': 1, 'index__lte': 5}, False),
+    ({'index__lte': 5, 'index__gte': 1}, False),
+    ({'index__gte': 5, 'index__lte': 10}, True),
+    ({'viewCount__exists': False}, True),
+    ({'viewCount__exists': True}, False),
+    ({'index__exists': False}, False),
+])
+def test_check_attrs_multiple_filters(kwargs, expected):
+    episode = Element('Video', title='Finale', index='10')
+    assert Track(None, None)._checkAttrs(episode, **kwargs) is expected

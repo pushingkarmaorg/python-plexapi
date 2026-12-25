@@ -510,22 +510,17 @@ class PlexObject(metaclass=PlexObjectMeta):
         return self
 
     def _checkAttrs(self, elem, **kwargs):
-        attrsFound = {}
         for attr, query in kwargs.items():
             attr, op, operator = self._getAttrOperator(attr)
             values = self._getAttrValue(elem, attr)
-            # special case query in (None, 0, '') to include missing attr
-            if op == 'exact' and not values and query in (None, 0, ''):
-                return True
-            # return if attr were looking for is missing
-            attrsFound[attr] = False
-            for value in values:
-                value = self._castAttrValue(op, query, value)
-                if operator(value, query):
-                    attrsFound[attr] = True
-                    break
-        # log.debug('Checking %s for %s found: %s', elem.tag, kwargs, attrsFound)
-        return all(attrsFound.values())
+            if values:
+                found = any(operator(self._castAttrValue(op, query, value), query) for value in values)
+            else:
+                # special case query in (None, 0, '') or exists=False to include missing attr
+                found = op == 'exact' and query in (None, 0, '') or op == 'exists' and not query
+            if not found:
+                return False
+        return True
 
     def _getAttrOperator(self, attr):
         for op, operator in OPERATORS.items():
