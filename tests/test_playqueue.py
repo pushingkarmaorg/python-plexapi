@@ -158,3 +158,11 @@ def test_lookup_playqueue(plex, movie):
     pq2 = PlayQueue.get(plex, pq_id)
     assert pq.playQueueID == pq2.playQueueID
     assert pq.items == pq2.items
+
+
+def test_playqueue_selected_item_in_window(plex, show):
+    episodes = show.episodes()
+    pq_id = PlayQueue.create(plex, show, startItem=episodes[4]).playQueueID
+    pq = PlayQueue.get(plex, pq_id, window=1)
+    assert pq.items == episodes[3:6]
+    assert pq.selectedItem == episodes[4]

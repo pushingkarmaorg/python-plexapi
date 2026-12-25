@@ -27,6 +27,7 @@ class PlayQueue(PlexObject):
         playQueueTotalCount (int): How many items in the PlayQueue.
         playQueueVersion (int): Version of the PlayQueue. Increments every time a change is made to the PlayQueue.
         selectedItem (:class:`~plexapi.base.Playable`): Media object for the currently selected item.
+            None if it is outside the window of items returned by the server.
         _server (:class:`~plexapi.server.PlexServer`): PlexServer associated with the PlayQueue.
         size (int): Alias for playQueueTotalCount.
     """
@@ -61,7 +62,11 @@ class PlayQueue(PlexObject):
         )
         self.playQueueVersion = utils.cast(int, data.attrib.get("playQueueVersion"))
         self.size = utils.cast(int, data.attrib.get("size", 0))
-        self.selectedItem = self[self.playQueueSelectedItemOffset]
+        # The server only sends the items around the selected one,
+        # so playQueueSelectedItemOffset is not an index into them.
+        self.selectedItem = next(
+            (item for item in self.items if item.playQueueItemID == self.playQueueSelectedItemID), None
+        )
 
     @cached_data_property
     def items(self):
