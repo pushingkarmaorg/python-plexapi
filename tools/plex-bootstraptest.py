@@ -341,16 +341,15 @@ if __name__ == "__main__":  # noqa: C901
     default_ip = get_default_ip()
     parser = argparse.ArgumentParser(description=__doc__)
     # Authentication arguments
-    mg = parser.add_mutually_exclusive_group()
-    g = mg.add_argument_group()
-    g.add_argument("--username", help="Your Plex username")
-    g.add_argument("--password", help="Your Plex password")
-    mg.add_argument(
+    auth_group = parser.add_argument_group("Authentication arguments")
+    auth_group.add_argument("--username", help="Your Plex username")
+    auth_group.add_argument("--password", help="Your Plex password")
+    auth_group.add_argument(
         "--token",
         help="Plex.tv authentication token",
-        default=plexapi.CONFIG.get("auth.server_token"),
+        default=None,
     )
-    mg.add_argument(
+    auth_group.add_argument(
         "--unclaimed",
         help="Do not claim the server",
         default=False,
@@ -429,6 +428,19 @@ if __name__ == "__main__":  # noqa: C901
         action="store_true",
     )  # noqa
     opts, _ = parser.parse_known_args()
+
+    # Manually enforce the mutual exclusion rules
+    has_user_pass = bool(opts.username or opts.password)
+    has_token = bool(opts.token)
+
+    if sum([has_user_pass, has_token, opts.unclaimed]) > 1:
+        parser.error("Cannot combine --username/--password, --token, and --unclaimed.")
+
+    if bool(opts.username) != bool(opts.password):
+        parser.error("--username and --password must be used together.")
+
+    if not (has_user_pass or opts.token or opts.unclaimed):
+        opts.token = plexapi.CONFIG.get("auth.server_token")
 
     account = get_plex_account(opts)
     path = os.path.realpath(os.path.expanduser(opts.destination))
@@ -611,9 +623,9 @@ if __name__ == "__main__":  # noqa: C901
                 name="Photos",
                 type="photo",
                 location="/data/Photos" if opts.no_docker is False else photos_path,
-                agent="com.plexapp.agents.none",
+                agent="tv.plex.agents.none",
                 scanner="Plex Photo Scanner",
-                language="en",
+                language="en-US",
                 expected_media_count=has_photos,
             )
         )

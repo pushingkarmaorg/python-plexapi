@@ -560,10 +560,11 @@ def test_server_PlexWebURL_playlists(plex):
 
 
 def test_server_agents(plex):
-    agents = plex.agents()
+    agents = plex.agents(mediaType='movie')
     assert agents
-    agent = next((a for a in agents if a.identifier == 'com.plexapp.agents.imdb'), None)
+    agent = next((a for a in agents if a.identifier == 'tv.plex.agents.movie'), None)
     assert agent
+    assert not agent._isLegacy
     settings = agent.settings()
     assert settings
     setting = next((s for s in settings if s.id == 'country'), None)
