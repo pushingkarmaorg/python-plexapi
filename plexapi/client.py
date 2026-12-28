@@ -113,7 +113,9 @@ class PlexClient(PlexObject):
                     f"Client with identifier {self._clientIdentifier} not found at {self._baseurl}"
                 )
         else:
-            client = data[0]
+            client = next(iter(data), None)
+            if client is None:
+                raise NotFound(f"Client not found at {self._baseurl}")
         self._invalidateCacheAndLoadData(client)
         return self
 

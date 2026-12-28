@@ -1,6 +1,8 @@
 import time
 
 import pytest
+from plexapi.client import PlexClient
+from plexapi.exceptions import NotFound
 
 
 def _check_capabilities(client, capabilities):
@@ -156,3 +158,11 @@ def test_client_createPlayQueue(client, plex, movie, mocker):
     assert kwargs["type"] == movie.listType
     assert kwargs["uri"].startswith(f"server://{plex.machineIdentifier}/")
     assert movie.key in kwargs["uri"]
+
+
+def test_client_connect_no_player(requests_mock):
+    # A server answers /resources without a Player when the client is not there
+    baseurl = "http://127.0.0.1:32400"
+    requests_mock.get(f"{baseurl}/resources", text='<MediaContainer size="0"></MediaContainer>')
+    with pytest.raises(NotFound):
+        PlexClient(baseurl=baseurl, token="token")
