@@ -1,7 +1,7 @@
-from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import Element, fromstring
 
 import pytest
-from plexapi.audio import Track
+from plexapi.audio import Album, Track
 from plexapi.base import MediaContainer
 
 
@@ -78,3 +78,19 @@ def test_build_query_key(plex):
 def test_check_attrs_multiple_filters(kwargs, expected):
     episode = Element('Video', title='Finale', index='10')
     assert Track(None, None)._checkAttrs(episode, **kwargs) is expected
+
+
+@pytest.mark.parametrize("container_attrs", ['size="1" librarySectionID="6"', 'size="1"'])
+def test_reload_keeps_library_section_id(mocker, container_attrs):
+    album_xml = '<Directory ratingKey="1" key="/library/metadata/1/children" type="album" title="Layers"/>'
+    server = mocker.MagicMock()
+    server.query.return_value = fromstring(
+        f'<MediaContainer size="1" totalSize="1" librarySectionID="6">{album_xml}</MediaContainer>'
+    )
+    parent = Track(server, None)
+    album = parent.fetchItem("/library/sections/6/all", cls=Album)
+    assert album.librarySectionID == 6
+
+    server.query.return_value = fromstring(f"<MediaContainer {container_attrs}>{album_xml}</MediaContainer>")
+    album.reload()
+    assert album.librarySectionID == 6

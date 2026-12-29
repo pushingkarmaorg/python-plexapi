@@ -504,9 +504,13 @@ class PlexObject(metaclass=PlexObjectMeta):
             raise Unsupported('Cannot reload an object not built from a URL.')
         self._initpath = key
         data = self._server.query(key)
+        librarySectionID = utils.cast(int, data.attrib.get('librarySectionID')) or self.__dict__.get('librarySectionID')
         self._overwriteNone = _overwriteNone
         self._invalidateCacheAndLoadData(data[0])
         self._overwriteNone = True
+        # The section ID is not always included on the item itself
+        if librarySectionID and self.__dict__.get('librarySectionID') is None:
+            self.librarySectionID = librarySectionID
         return self
 
     def _checkAttrs(self, elem, **kwargs):
