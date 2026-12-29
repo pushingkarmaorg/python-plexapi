@@ -92,6 +92,11 @@ class PlexClient(PlexObject):
         """ Alias of reload as any subsequent requests to this client will be
             made directly to the device even if the object attributes were initially
             populated from a PlexServer.
+
+            Raises:
+                :exc:`~plexapi.exceptions.Unsupported`: When the client was not built from a URL.
+                :exc:`~plexapi.exceptions.NotFound`: When the client does not answer, or its
+                    response has no player (with the expected identifier, if one is set).
         """
         if not self.key:
             raise Unsupported('Cannot reload an object not built from a URL.')
