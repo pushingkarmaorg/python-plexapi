@@ -144,6 +144,10 @@ Section [header] Options
     Header value used for X_PLEX_IDENTIFIER to all Plex server and Plex client requests. This is generally
     a UUID, serial number, or other number unique id for the device (default: `result of hex(uuid.getnode())`).
 
+    If the hardware address cannot be determined, which can happen in minimal Docker containers, `uuid.getnode()`
+    returns a random number and the identifier changes every time Python starts. To keep it the same, set this
+    option or the `PLEXAPI_HEADER_IDENTIFIER` environment variable to a fixed unique value.
+    
 **language**
     Header value used for X_PLEX_LANGUAGE to all Plex server and Plex client requests. This is an ISO 639-1
     language code (default: en).
