@@ -5,6 +5,7 @@ from urllib.parse import quote_plus
 import pytest
 import plexapi.base
 from plexapi.exceptions import BadRequest, NotFound
+from plexapi.library import ShowSection
 
 from . import conftest as utils
 
@@ -57,6 +58,25 @@ def test_library_section_get_movie(movies):
     assert movies.get(None, filters={"title": "Big Buck Bunny", "year": 2008})
     with pytest.raises(NotFound):
         movies.get("invalid title")
+
+
+def test_library_section_get_title_with_comma(mocker):
+    section = ShowSection(None, None)
+    section.key = 1
+    distractor = mocker.Mock(title="Love, Victor: A Retrospective")
+    show = mocker.Mock(title="Love, Victor")
+
+    def fetch_items(section, key, **kwargs):
+        return [distractor] if "&limit=1&" in key else [distractor, show]
+
+    fetch = mocker.patch.object(ShowSection, "fetchItems", autospec=True, side_effect=fetch_items)
+
+    assert section.get("love, victor") is show
+
+    fetch.side_effect = None
+    fetch.return_value = [distractor]
+    with pytest.raises(NotFound):
+        section.get("Love, Victor")
 
 
 def test_library_MovieSection_getGuid(movies, movie):
