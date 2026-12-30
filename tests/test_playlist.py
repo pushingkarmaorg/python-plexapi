@@ -1,8 +1,10 @@
 import time
+from types import SimpleNamespace
 from urllib.parse import quote_plus
 
 import pytest
 from plexapi.exceptions import BadRequest, NotFound, Unsupported
+from plexapi.playlist import Playlist
 
 from . import conftest as utils
 from . import test_mixins
@@ -103,6 +105,41 @@ def test_Playlist_create(plex, show):
         assert len(items) == 3, f'Playlist should have 5 items, {len(items)} found'
     finally:
         playlist.delete()
+
+
+def test_Playlist_tidal_items(mocker):
+    server = mocker.Mock()
+    playlist = Playlist(server, None)
+    playlist.key = '/playlists/1'
+    playlist.smart = False
+    local = SimpleNamespace(ratingKey=10, playlistItemID=1)
+    tidal = SimpleNamespace(ratingKey=float('nan'), playlistItemID=2, title='Tidal')
+    other_tidal = SimpleNamespace(ratingKey=float('nan'), playlistItemID=3, title='Other Tidal')
+    mocker.patch.object(playlist, 'items', return_value=[local, tidal, other_tidal])
+
+    playlist.moveItem(other_tidal, after=tidal)
+    server.query.assert_called_once_with('/playlists/1/items/3/move?after=2', method=server._session.put)
+
+    server.query.reset_mock()
+    playlist.removeItems(tidal)
+    server.query.assert_called_once_with('/playlists/1/items/2', method=server._session.delete)
+
+
+def test_Playlist_duplicate_rating_keys(mocker):
+    server = mocker.Mock()
+    playlist = Playlist(server, None)
+    playlist.key = '/playlists/1'
+    playlist.smart = False
+    first = SimpleNamespace(ratingKey=10, playlistItemID=1)
+    duplicate = SimpleNamespace(ratingKey=10, playlistItemID=2)
+    mocker.patch.object(playlist, 'items', return_value=[first, duplicate])
+
+    playlist.removeItems(duplicate)
+    server.query.assert_called_once_with('/playlists/1/items/2', method=server._session.delete)
+
+    server.query.reset_mock()
+    playlist.removeItems(SimpleNamespace(ratingKey=10))
+    server.query.assert_called_once_with('/playlists/1/items/1', method=server._session.delete)
 
 
 def test_Playlist_edit(plex, movie):
