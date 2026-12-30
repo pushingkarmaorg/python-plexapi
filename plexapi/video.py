@@ -27,7 +27,7 @@ class Video(PlexPartialObject, PlayedUnplayedMixin):
             librarySectionKey (str): :class:`~plexapi.library.LibrarySection` key.
             librarySectionTitle (str): :class:`~plexapi.library.LibrarySection` title.
             listType (str): Hardcoded as 'video' (useful for search filters).
-            ratingKey (int): Unique key identifying the item.
+            ratingKey (int or str): Unique key identifying the item.
             summary (str): Summary of the movie, show, season, episode, or clip.
             thumb (str): URL to thumbnail image (/library/metadata/<ratingKey>/thumb/<thumbid>).
             thumbBlurHash (str): BlurHash string for thumbnail image.
@@ -52,7 +52,11 @@ class Video(PlexPartialObject, PlayedUnplayedMixin):
         self.librarySectionKey = data.attrib.get('librarySectionKey')
         self.librarySectionTitle = data.attrib.get('librarySectionTitle')
         self.listType = 'video'
-        self.ratingKey = utils.cast(int, data.attrib.get('ratingKey'))
+        ratingKey = data.attrib.get('ratingKey')
+        try:
+            self.ratingKey = int(ratingKey) if ratingKey is not None else None
+        except ValueError:
+            self.ratingKey = ratingKey
         self.summary = data.attrib.get('summary')
         self.thumb = data.attrib.get('thumb')
         self.thumbBlurHash = data.attrib.get('thumbBlurHash')

@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta
 from time import sleep
 from urllib.parse import quote_plus
+from xml.etree.ElementTree import Element
 
 import pytest
 import plexapi.base
@@ -9,6 +10,7 @@ import plexapi.utils as plexutils
 from plexapi.exceptions import BadRequest, NotFound
 from plexapi.utils import setDatetimeTimezone
 from plexapi.sync import VIDEO_QUALITY_3_MBPS_720p
+from plexapi.video import Movie
 
 from . import conftest as utils
 from . import test_media, test_mixins
@@ -17,6 +19,14 @@ from . import test_media, test_mixins
 def test_video_Movie(movies, movie):
     movie2 = movies.get(movie.title)
     assert movie2.title == movie.title
+
+
+def test_video_Movie_online_ratingKey():
+    rating_key = '5d7768532e80df001ebe18e7'
+    data = Element('Video', type='movie', title='Silent Rage', ratingKey=rating_key)
+    movie = Movie(None, data)
+    assert movie.ratingKey == rating_key
+    assert str(movie) == f'<Movie:{rating_key[:20]}:Silent-Rage>'
 
 
 def test_video_Movie_attributeerror(movie):
