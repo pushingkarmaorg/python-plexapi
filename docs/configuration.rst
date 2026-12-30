@@ -24,7 +24,7 @@ are optional. An example config.ini file may look like the following with all po
 
     [header]
     identifier = 0x485b314307f3L
-    platorm = Linux
+    platform = Linux
     platform_version = 4.4.0-62-generic
     product = PlexAPI
     version = 3.0.0
@@ -50,7 +50,7 @@ Section [plexapi] Options
 **container_size**
     Default max results to return in on single search page. Looping through result pages is done
     internally by the API. Therefore, tuning this setting will not affect usage of plexapi. However,
-    it help improve performance for large media collections (default: 50).
+    it help improve performance for large media collections (default: 100).
 
 **timeout**
     Timeout in seconds to use when making requests to the Plex Media Server or Plex Client
