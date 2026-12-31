@@ -130,7 +130,14 @@ class Playlist(
 
     def _getPlaylistItemID(self, item):
         """ Match an item to a playlist item and return the item playlistItemID. """
-        for _item in self.items():
+        playlistItemID = vars(item).get('playlistItemID')  # Avoid auto-reloading non-playlist items.
+        items = self.items()
+        if playlistItemID is not None:
+            for _item in items:
+                if _item.playlistItemID == playlistItemID:
+                    return playlistItemID
+
+        for _item in items:
             if _item.ratingKey == item.ratingKey:
                 return _item.playlistItemID
         raise NotFound(f'Item with title "{item.title}" not found in the playlist')
