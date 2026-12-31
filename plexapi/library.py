@@ -625,20 +625,27 @@ class LibrarySection(PlexObject):
         """ Returns the media item with the specified title and kwargs.
 
             Parameters:
-                title (str): Title of the item to return.
+                title (str): Title of the item to return. Titles with commas must match in full.
                 kwargs (dict): Additional search parameters.
                     See :func:`~plexapi.library.LibrarySection.search` for more info.
 
             Raises:
                 :exc:`~plexapi.exceptions.NotFound`: The title is not found in the library.
         """
-        try:
-            return self.search(title, limit=1, **kwargs)[0]
-        except IndexError:
-            msg = f"Unable to find item with title '{title}'"
-            if kwargs:
-                msg += f" and kwargs {kwargs}"
-            raise NotFound(msg) from None
+        if isinstance(title, str) and ',' in title:
+            # Plex treats commas as separators, so check the full title in the results.
+            for item in self.search(title, **kwargs):
+                if title.casefold() == item.title.casefold():
+                    return item
+        else:
+            results = self.search(title, limit=1, **kwargs)
+            if results:
+                return results[0]
+
+        msg = f"Unable to find item with title '{title}'"
+        if kwargs:
+            msg += f" and kwargs {kwargs}"
+        raise NotFound(msg)
 
     def getGuid(self, guid):
         """ Returns the media item with the specified external Plex, IMDB, TMDB, or TVDB ID.
