@@ -37,3 +37,20 @@ markers = [
     "anonymously: test plexapi anonymously.",
     "authenticated: test plexapi authenticated.",
 ]
+
+[dependency-groups]
+dev = [
+    "flake8==7.5.0",
+    "pillow==13.0.0",
+    "pyjwt[crypto]==2.15.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytest-mock==3.17.0",
+    "recommonmark==0.7.1",
+    "requests==2.34.2",
+    "requests-mock==1.12.1",
+    "sphinx==9.0.4",
+    "sphinx-rtd-theme==3.1.1",
+    "tqdm==4.70.2",
+    "websocket-client==1.9.2",
+]
