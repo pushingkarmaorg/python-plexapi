@@ -193,7 +193,7 @@ Use:
 
 .. code-block:: bash
 
-     tools/plex-boostraptest.py 
+     tools/plex-bootstraptest.py
     
 with appropriate
 arguments and add this new server to a shared user which username is defined in environment variable `SHARED_USERNAME`.
