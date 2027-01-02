@@ -32,10 +32,6 @@ jobs:
           ${{ env.CACHE_VERSION }}-${{ runner.os }}-venv-${{
           steps.python.outputs.python-version }}-${{
           hashFiles('pyproject.toml') }}
-        restore-keys: >-
-          ${{ env.CACHE_VERSION }}-${{ runner.os }}-venv-${{
-          steps.python.outputs.python-version }}-
-
     - name: Create Python virtual environment
       if: steps.cache-venv.outputs.cache-hit != 'true'
       run: |
